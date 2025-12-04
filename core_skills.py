@@ -1,3 +1,4 @@
+
 import random
 MAX_LIMIT = 20
 # 1. Create a list of 10 random numbers between 1 and 20.
@@ -11,5 +12,6 @@ list_comprehension_below_10 = [
 ]
 print("The list_comprehension_below_10 (using list comprehension)", list_comprehension_below_10)
 
+# 3. Filter Numbers Below 10 (Using filter)
 list_comprehension_below_10 = list(filter(lambda number: number < 10, rand_list))
 print("The list_comprehension_below_10 (using filter)", list_comprehension_below_10)
