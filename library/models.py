@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
-
+from django.utils import timezone
+from datetime import timedelta
 class Author(models.Model):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -36,11 +37,20 @@ class Member(models.Model):
         return self.user.username
 
 class Loan(models.Model):
+    DEFAULT_DUE_DAYS = 14
+
+    def default_due_date():
+        return timezone.now() + timedelta(days=Loan.DEFAULT_DUE_DAYS)
+    
     book = models.ForeignKey(Book, related_name='loans', on_delete=models.CASCADE)
     member = models.ForeignKey(Member, related_name='loans', on_delete=models.CASCADE)
     loan_date = models.DateField(auto_now_add=True)
     return_date = models.DateField(null=True, blank=True)
+    due_date = models.DateField(default=default_due_date)
     is_returned = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.book.title} loaned to {self.member.user.username}"
+    
+    def is_overdue(self):
+        return self.due_date < timezone.now().date()

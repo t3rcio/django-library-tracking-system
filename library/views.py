@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from django.utils import timezone
 from .tasks import send_loan_notification
 
+from datetime import timedelta
 class AuthorViewSet(viewsets.ModelViewSet):
     queryset = Author.objects.all()
     serializer_class = AuthorSerializer
@@ -52,3 +53,40 @@ class MemberViewSet(viewsets.ModelViewSet):
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
+
+    @action(detail=True, methods=['post'])
+    def extend_due_date(self, request, pk=None):
+        data = request.data
+        loan = self.get_object()
+        if loan.is_overdue():
+            return Response(
+                {'error': 'This loan is overdue'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        additional_days = int(data.get('additional_days'))
+        loan.due_date += timedelta(days=additional_days)
+        if not additional_days:
+            return Response(
+                {'error': 'Additicional days must be a positive integer'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        loan.save()
+        _data = {
+            'member_id': loan.member_id,
+            'book_id': loan.book_id
+        }
+        serializer = LoanSerializer(data=_data)
+        if serializer.is_valid():
+            return Response(
+                {
+                    'loan': serializer.data,
+                    'status': 'Loan extended successfully'
+                },
+                status=status.HTTP_200_OK
+            )
+        return Response(
+            {'error': 'Some error'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
